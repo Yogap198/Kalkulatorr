@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kalkulator Usaha Offline</title>
+    
+    <!-- Tailwind CSS (Untuk styling modern & ringan) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome (Untuk Ikon) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- html2pdf.js (Untuk Export PDF) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        /* Custom Font - Menggunakan font sistem yang bersih */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f9ff; /* Light Sky Blue */
+            color: #334155;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Smooth Transition */
+        .page-section {
+            transition: opacity 0.3s ease-in-out;
+            animation: fadeIn 0.4s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Input Styling Focus */
+        input:focus {
+            outline: none;
+            border-color: #0d9488; /* Teal-600 */
+            ring: 2px;
+            box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.2);
+        }
+
+        /* Floating Button Animation */
+        .float-wa {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(37, 211, 102, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col relative pb-20">
+
+    <!-- === HALAMAN UTAMA (HOME) === -->
+    <div id="home-page" class="page-section flex flex-col items-center justify-center min-h-[90vh] p-6 text-center">
+        <div class="mb-10 animate-bounce-slow">
+            <div class="w-24 h-24 bg-white rounded-full flex items-center justify-center mx-auto mb-6 text-teal-600 shadow-xl border-4 border-teal-50">
+                <i class="fa-solid fa-store text-4xl"></i>
+            </div>
+            <h1 class="text-3xl font-bold text-slate-800 mb-2 tracking-tight">Kalkulator Usaha</h1>
+            <p class="text-slate-500 text-sm max-w-[250px] mx-auto leading-relaxed">Hitung modal & tentukan harga jual anti rugi untuk usaha Anda.</p>
+        </div>
+
+        <div class="w-full max-w-sm space-y-4">
+            <button onclick="switchPage('hpp-page')" class="group w-full bg-white hover:bg-teal-50 border-l-4 border-teal-500 text-slate-700 font-bold py-5 px-6 rounded-xl shadow-md active:scale-95 transition-all flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div class="w-10 h-10 bg-teal-100 rounded-lg flex items-center justify-center text-teal-600">
+                        <i class="fa-solid fa-calculator"></i>
+                    </div>
+                    <div class="text-left">
+                        <span class="block text-lg">Hitung HPP</span>
+                        <span class="text-xs font-normal text-slate-400">Modal per produk</span>
+                    </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-slate-300 group-hover:text-teal-500 transition-colors"></i>
+            </button>
+            
+            <button onclick="switchPage('price-page')" class="group w-full bg-white hover:bg-sky-50 border-l-4 border-sky-500 text-slate-700 font-bold py-5 px-6 rounded-xl shadow-md active:scale-95 transition-all flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div class="w-10 h-10 bg-sky-100 rounded-lg flex items-center justify-center text-sky-600">
+                        <i class="fa-solid fa-tags"></i>
+                    </div>
+                    <div class="text-left">
+                        <span class="block text-lg">Cek Harga Jual</span>
+                        <span class="text-xs font-normal text-slate-400">Rekomendasi harga</span>
+                    </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-slate-300 group-hover:text-sky-500 transition-colors"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- === HALAMAN HITUNG HPP === -->
+    <div id="hpp-page" class="page-section hidden max-w-md mx-auto w-full">
+        <!-- Header -->
+        <div class="bg-teal-600 text-white p-6 rounded-b-3xl shadow-lg mb-6 sticky top-0 z-10">
+            <div class="flex items-center gap-3 mb-4">
+                <button onclick="switchPage('home-page')" class="w-8 h-8 flex items-center justify-center bg-teal-700 rounded-full hover:bg-teal-800 transition">
+                    <i class="fa-solid fa-arrow-left text-sm"></i>
+                </button>
+                <h2 class="text-lg font-bold">Hitung HPP Produk</h2>
+            </div>
+            <p class="text-teal-100 text-xs opacity-90">Masukkan semua biaya pengeluaran untuk satu kali produksi.</p>
+        </div>
+
+        <div class="px-5 pb-24">
+            <div class="bg-white rounded-2xl shadow-sm p-6 border border-slate-100">
+                <form id="form-hpp" onsubmit="event.preventDefault(); calculateHPP();">
+                    <div class="space-y-5">
+                        <div class="relative">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1 tracking-wide">Bahan Baku (Total)</label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-3 text-slate-400 font-semibold">Rp</span>
+                                <input type="number" id="hpp-bahan" placeholder="0" class="w-full pl-10 p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-bold text-lg" required inputmode="numeric">
+                            </div>
+                        </div>
+                        
+                        <div class="relative">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1 tracking-wide">Gaji / Tenaga Kerja</label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-3 text-slate-400 font-semibold">Rp</span>
+                                <input type="number" id="hpp-gaji" placeholder="0" class="w-full pl-10 p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-bold text-lg" value="0" inputmode="numeric">
+                            </div>
+                            <p class="text-[10px] text-slate-400 mt-1 ml-1">*Isi 0 jika dikerjakan sendiri</p>
+                        </div>
+
+                        <div class="relative">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1 tracking-wide">Biaya Lain (Gas, Listrik, Kemasan)</label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-3 text-slate-400 font-semibold">Rp</span>
+                                <input type="number" id="hpp-lain" placeholder="0" class="w-full pl-10 p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-bold text-lg" value="0" inputmode="numeric">
+                            </div>
+                        </div>
+
+                        <div class="relative pt-2 border-t border-dashed border-slate-200">
+                            <label class="block text-xs font-bold text-teal-600 uppercase mb-1 tracking-wide">Jumlah Produk Jadi</label>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="hpp-qty" placeholder="1" class="w-full p-3 bg-teal-50 border border-teal-100 rounded-xl text-teal-900 font-bold text-lg text-center" required inputmode="numeric">
+                                <span class="text-sm font-semibold text-slate-500 whitespace-nowrap">Pcs / Porsi</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-3 mt-8">
+                        <button type="button" onclick="resetForm('form-hpp', 'result-hpp')" class="col-span-1 bg-slate-100 text-slate-500 hover:bg-slate-200 py-3 rounded-xl font-bold text-sm transition">Reset</button>
+                        <button type="submit" class="col-span-2 bg-teal-600 text-white hover:bg-teal-700 py-3 rounded-xl font-bold text-base shadow-lg shadow-teal-200 transform active:scale-95 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-calculator"></i> Hitung HPP
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- HASIL HPP -->
+            <div id="result-hpp" class="hidden mt-6 animate-fade-in-up">
+                <div class="bg-teal-50 border-2 border-teal-100 rounded-2xl p-6 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 bg-teal-200 text-teal-800 text-[10px] font-bold px-2 py-1 rounded-bl-lg">HASIL</div>
+                    
+                    <h3 class="text-center text-xs text-slate-500 font-bold uppercase tracking-widest mb-1">Modal Per Porsi</h3>
+                    <div class="text-center text-4xl font-black text-slate-800 mb-2 tracking-tight" id="display-hpp-unit">Rp 0</div>
+                    
+                    <div class="bg-white/60 rounded-lg p-3 text-center mb-4 border border-teal-100/50">
+                        <span class="text-xs text-slate-500 block">Total Modal Produksi</span>
+                        <span class="text-sm font-bold text-slate-700" id="display-hpp-total">Rp 0</span>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="grid grid-cols-1 gap-3">
+                        <button onclick="exportPDF('result-hpp', 'Laporan HPP')" class="w-full bg-white border border-slate-200 text-slate-600 py-2.5 rounded-lg text-sm font-bold flex items-center justify-center gap-2 hover:bg-slate-50 shadow-sm">
+                            <i class="fa-solid fa-file-pdf text-red-500"></i> Simpan PDF
+                        </button>
+
+                        <div class="flex gap-2">
+                            <input type="tel" id="wa-target-hpp" placeholder="No WA (08xxx)" class="flex-1 text-sm px-3 py-2 border border-slate-200 rounded-lg bg-white focus:border-green-500 transition">
+                            <button onclick="shareWA('hpp')" class="bg-green-500 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-green-600 shadow-sm flex items-center gap-2">
+                                <i class="fa-brands fa-whatsapp"></i> Kirim
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Hidden Branding for PDF -->
+                    <div class="hidden pdf-only text-center mt-6 pt-4 border-t border-gray-300">
+                        <p class="text-sm font-bold text-gray-800">Kalkulator Usaha Offline</p>
+                        <p class="text-xs text-gray-500 mt-1">Powered by Yoga Pangestu © 2025</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- === HALAMAN HITUNG HARGA JUAL === -->
+    <div id="price-page" class="page-section hidden max-w-md mx-auto w-full">
+        <!-- Header -->
+        <div class="bg-sky-600 text-white p-6 rounded-b-3xl shadow-lg mb-6 sticky top-0 z-10">
+            <div class="flex items-center gap-3 mb-4">
+                <button onclick="switchPage('home-page')" class="w-8 h-8 flex items-center justify-center bg-sky-700 rounded-full hover:bg-sky-800 transition">
+                    <i class="fa-solid fa-arrow-left text-sm"></i>
+                </button>
+                <h2 class="text-lg font-bold">Hitung Harga Jual</h2>
+            </div>
+            <p class="text-sky-100 text-xs opacity-90">Tentukan harga jual ideal berdasarkan margin keuntungan.</p>
+        </div>
+
+        <div class="px-5 pb-24">
+            <div class="bg-white rounded-2xl shadow-sm p-6 border border-slate-100">
+                <form id="form-price" onsubmit="event.preventDefault(); calculatePrice();">
+                    <div class="space-y-5">
+                        <div class="relative">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1 tracking-wide">Modal Per Porsi (HPP)</label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-3 text-slate-400 font-semibold">Rp</span>
+                                <input type="number" id="price-hpp" placeholder="0" class="w-full pl-10 p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-bold text-lg" required inputmode="numeric">
+                            </div>
+                        </div>
+                        
+                        <div class="relative">
+                            <label class="block text-xs font-bold text-sky-600 uppercase mb-1 tracking-wide">Target Untung (%)</label>
+                            <div class="relative flex items-center gap-2">
+                                <input type="number" id="price-margin" placeholder="30" class="w-full p-3 bg-sky-50 border border-sky-100 rounded-xl text-sky-900 font-bold text-lg text-center" required inputmode="numeric">
+                                <span class="text-lg font-bold text-slate-400">%</span>
+                            </div>
+                            <div class="flex gap-2 mt-2 overflow-x-auto pb-1 no-scrollbar">
+                                <button type="button" onclick="setMargin(20)" class="px-3 py-1 bg-slate-100 rounded-full text-xs font-medium text-slate-600 hover:bg-sky-100 hover:text-sky-600 transition">20%</button>
+                                <button type="button" onclick="setMargin(30)" class="px-3 py-1 bg-slate-100 rounded-full text-xs font-medium text-slate-600 hover:bg-sky-100 hover:text-sky-600 transition">30%</button>
+                                <button type="button" onclick="setMargin(50)" class="px-3 py-1 bg-slate-100 rounded-full text-xs font-medium text-slate-600 hover:bg-sky-100 hover:text-sky-600 transition">50%</button>
+                                <button type="button" onclick="setMargin(100)" class="px-3 py-1 bg-slate-100 rounded-full text-xs font-medium text-slate-600 hover:bg-sky-100 hover:text-sky-600 transition">100%</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-3 mt-8">
+                        <button type="button" onclick="resetForm('form-price', 'result-price')" class="col-span-1 bg-slate-100 text-slate-500 hover:bg-slate-200 py-3 rounded-xl font-bold text-sm transition">Reset</button>
+                        <button type="submit" class="col-span-2 bg-sky-600 text-white hover:bg-sky-700 py-3 rounded-xl font-bold text-base shadow-lg shadow-sky-200 transform active:scale-95 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-tags"></i> Cek Harga
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- HASIL HARGA JUAL -->
+            <div id="result-price" class="hidden mt-6 animate-fade-in-up">
+                <div class="bg-sky-50 border-2 border-sky-100 rounded-2xl p-6 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 bg-sky-200 text-sky-800 text-[10px] font-bold px-2 py-1 rounded-bl-lg">REKOMENDASI</div>
+
+                    <h3 class="text-center text-xs text-slate-500 font-bold uppercase tracking-widest mb-1">Harga Jual</h3>
+                    <div class="text-center text-4xl font-black text-slate-800 mb-4 tracking-tight" id="display-price-final">Rp 0</div>
+                    
+                    <div class="flex gap-2 mb-4">
+                        <div class="flex-1 bg-white/60 rounded-lg p-2 text-center border border-sky-100/50">
+                            <span class="text-[10px] text-slate-400 block uppercase">Untung /Pcs</span>
+                            <span class="text-sm font-bold text-green-600" id="display-price-profit">Rp 0</span>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="grid grid-cols-1 gap-3">
+                        <button onclick="exportPDF('result-price', 'Laporan Harga Jual')" class="w-full bg-white border border-slate-200 text-slate-600 py-2.5 rounded-lg text-sm font-bold flex items-center justify-center gap-2 hover:bg-slate-50 shadow-sm">
+                            <i class="fa-solid fa-file-pdf text-red-500"></i> Simpan PDF
+                        </button>
+
+                        <div class="flex gap-2">
+                            <input type="tel" id="wa-target-price" placeholder="No WA (08xxx)" class="flex-1 text-sm px-3 py-2 border border-slate-200 rounded-lg bg-white focus:border-green-500 transition">
+                            <button onclick="shareWA('price')" class="bg-green-500 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-green-600 shadow-sm flex items-center gap-2">
+                                <i class="fa-brands fa-whatsapp"></i> Kirim
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Hidden Branding for PDF -->
+                    <div class="hidden pdf-only text-center mt-6 pt-4 border-t border-gray-300">
+                        <p class="text-sm font-bold text-gray-800">Kalkulator Usaha Offline</p>
+                        <p class="text-xs text-gray-500 mt-1">Powered by Yoga Pangestu © 2025</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- === FOOTER === -->
+    <footer class="absolute bottom-0 w-full py-6 text-center text-slate-400 text-[10px] bg-slate-50 border-t border-slate-200">
+        <p class="font-bold text-slate-500">Powered by Yoga Pangestu</p>
+        <p>&copy; 2025 All Rights Reserved.</p>
+    </footer>
+
+    <!-- === FLOATING WHATSAPP BUTTON (ADMIN) === -->
+    <a href="https://wa.me/6281232026942" target="_blank" class="float-wa fixed bottom-6 right-6 bg-green-500 hover:bg-green-600 text-white w-14 h-14 rounded-full shadow-xl shadow-green-500/30 flex items-center justify-center transition z-50 group">
+        <i class="fa-brands fa-whatsapp text-3xl group-hover:scale-110 transition-transform"></i>
+    </a>
+
+    <!-- === JAVASCRIPT === -->
+    <script>
+        // --- 1. NAVIGATION SYSTEM ---
+        function switchPage(pageId) {
+            document.querySelectorAll('.page-section').forEach(el => {
+                el.classList.add('hidden');
+            });
+            const target = document.getElementById(pageId);
+            target.classList.remove('hidden');
+            
+            // Animation reset
+            target.style.animation = 'none';
+            target.offsetHeight; /* trigger reflow */
+            target.style.animation = null; 
+
+            window.scrollTo(0,0);
+        }
+
+        // --- 2. FORMATTING HELPER ---
+        const formatRupiah = (number) => {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(number);
+        }
+
+        function resetForm(formId, resultId) {
+            document.getElementById(formId).reset();
+            document.getElementById(resultId).classList.add('hidden');
+        }
+
+        function setMargin(value) {
+            document.getElementById('price-margin').value = value;
+        }
+
+        // --- 3. LOGIC: HITUNG HPP ---
+        let currentHppData = {};
+
+        function calculateHPP() {
+            const bahan = parseFloat(document.getElementById('hpp-bahan').value) || 0;
+            const gaji = parseFloat(document.getElementById('hpp-gaji').value) || 0;
+            const lain = parseFloat(document.getElementById('hpp-lain').value) || 0;
+            const qty = parseFloat(document.getElementById('hpp-qty').value) || 0;
+
+            if (qty <= 0) {
+                alert("Jumlah produk tidak boleh kosong atau 0!");
+                return;
+            }
+
+            const totalBiaya = bahan + gaji + lain;
+            const hppPerUnit = totalBiaya / qty;
+
+            // Update UI
+            document.getElementById('display-hpp-total').textContent = formatRupiah(totalBiaya);
+            document.getElementById('display-hpp-unit').textContent = formatRupiah(hppPerUnit);
+            document.getElementById('result-hpp').classList.remove('hidden');
+
+            // Simpan Data
+            currentHppData = {
+                bahan: formatRupiah(bahan),
+                gaji: formatRupiah(gaji),
+                lain: formatRupiah(lain),
+                qty: qty,
+                total: formatRupiah(totalBiaya),
+                hpp: formatRupiah(hppPerUnit)
+            };
+
+            // Scroll ke hasil
+            setTimeout(() => {
+                document.getElementById('result-hpp').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 100);
+        }
+
+        // --- 4. LOGIC: HITUNG HARGA JUAL ---
+        let currentPriceData = {};
+
+        function calculatePrice() {
+            const hpp = parseFloat(document.getElementById('price-hpp').value) || 0;
+            const margin = parseFloat(document.getElementById('price-margin').value) || 0;
+
+            if (hpp <= 0) {
+                alert("HPP harus diisi!");
+                return;
+            }
+
+            const profit = hpp * (margin / 100);
+            const sellingPrice = hpp + profit;
+
+            // Update UI
+            document.getElementById('display-price-final').textContent = formatRupiah(sellingPrice);
+            document.getElementById('display-price-profit').textContent = formatRupiah(profit);
+            document.getElementById('result-price').classList.remove('hidden');
+
+            // Simpan Data
+            currentPriceData = {
+                hpp: formatRupiah(hpp),
+                margin: margin + '%',
+                profit: formatRupiah(profit),
+                sellingPrice: formatRupiah(sellingPrice)
+            };
+
+             // Scroll ke hasil
+             setTimeout(() => {
+                document.getElementById('result-price').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 100);
+        }
+
+        // --- 5. LOGIC: KIRIM WHATSAPP ---
+        function shareWA(type) {
+            let phoneInput = document.getElementById(type === 'hpp' ? 'wa-target-hpp' : 'wa-target-price').value;
+            
+            if (!phoneInput) {
+                alert("Masukkan nomor WhatsApp tujuan!");
+                return;
+            }
+
+            // Format nomor: 08xx -> 628xx
+            let phone = phoneInput.replace(/\D/g, ''); // Hapus karakter non-angka
+            if (phone.startsWith('0')) {
+                phone = '62' + phone.substring(1);
+            }
+
+            let message = "";
+            const now = new Date().toLocaleDateString('id-ID');
+
+            if (type === 'hpp') {
+                message = `*LAPORAN HPP PRODUK*\nTanggal: ${now}\n\n` +
+                          `Rincian Biaya:\n` +
+                          `• Bahan Baku: ${currentHppData.bahan}\n` +
+                          `• Gaji: ${currentHppData.gaji}\n` +
+                          `• Lainnya: ${currentHppData.lain}\n` +
+                          `--------------------------\n` +
+                          `Produk Dihasilkan: ${currentHppData.qty} pcs\n` +
+                          `Total Modal: ${currentHppData.total}\n` +
+                          `*HPP PER PORSI: ${currentHppData.hpp}*\n\n` +
+                          `_Powered by Yoga Pangestu © 2025_`;
+            } else {
+                message = `*REKOMENDASI HARGA JUAL*\nTanggal: ${now}\n\n` +
+                          `Data Awal:\n` +
+                          `• Modal (HPP): ${currentPriceData.hpp}\n` +
+                          `• Target Untung: ${currentPriceData.margin}\n` +
+                          `--------------------------\n` +
+                          `Cuan: ${currentPriceData.profit} /pcs\n` +
+                          `*HARGA JUAL: ${currentPriceData.sellingPrice}*\n\n` +
+                          `_Powered by Yoga Pangestu © 2025_`;
+            }
+
+            const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+            window.open(url, '_blank');
+        }
+
+        // --- 6. LOGIC: EXPORT PDF ---
+        function exportPDF(elementId, filename) {
+            const element = document.getElementById(elementId);
+            
+            // Tampilkan branding stamp sementara
+            const stamp = element.querySelector('.pdf-only');
+            if(stamp) stamp.classList.remove('hidden');
+
+            const opt = {
+                margin:       15,
+                filename:     filename + '.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a6', orientation: 'portrait' } 
+            };
+
+            // Generate
+            html2pdf().set(opt).from(element).save().then(() => {
+                // Sembunyikan lagi branding stamp
+                if(stamp) stamp.classList.add('hidden');
+            });
+        }
+    </script>
+</body>
+</html>
+
+
